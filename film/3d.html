@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1713">
+<title>桃花源记 · 实时三维</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="runtime/live.css?v=13">
+</head>
+<body data-folder="scene">
+<canvas id="world" aria-label="武陵春三维场景，拖动环顾，滚轮推拉" tabindex="0"></canvas>
+<audio preload="metadata" id="sound"></audio>
+<div id="loader"><a class="loader-back" href="../">‹　版本总览</a><div>
+  <b>桃花源记</b>
+  <p id="progress" role="status">正在准备三维场景</p>
+  <progress max="1" aria-label="加载进度"></progress>
+  <a hidden id="retry" href="../legacy/v1/">试试轻量漫游　→</a>
+</div></div>
+<header class="hud">
+  <div><a href="../" id="back">‹　版本总览</a></div>
+  <div class="edition-group"><span id="brand">武陵春　·　实时 3D</span>
+    <div class="editions" aria-label="画面风格" role="group">
+      <button data-look="real" aria-pressed="true" title="武陵春 · 写实">写实</button>
+      <button data-look="petal" aria-pressed="false" title="绮春 · 动画">动画</button>
+      <button data-look="ink" aria-pressed="false" title="墨渡 · C++ 水墨">水墨<span> C++</span></button>
+      <button data-look="rain" aria-pressed="false" title="听雨 · 雨光与余晖">听雨</button>
+    </div>
+  </div>
+  <div><button id="quality" aria-haspopup="dialog">画质 · 自动</button><button id="toc" aria-haspopup="dialog">篇目</button></div>
+</header>
+<canvas id="ink" aria-hidden="true"></canvas>
+<span id="captions" role="status" class="sr"></span>
+<footer class="hud">
+  <p id="hint">拖动环顾　·　滚轮推拉　·　双击回正</p>
+  <div class="options">
+    <button id="go">从头朗读</button>
+    <span id="stamp"></span>
+    <div class="shots" aria-label="精彩片段">
+      <button data-t="9.4">鱼跃</button><button data-t="28.56">落英</button>
+      <button data-t="76" title="牧童倒骑吹笛">牧笛</button><button data-t="84" id="lake">美池</button><button data-t="91.25">蛙跳</button><button data-t="105.43">山雀</button>
+      <button data-t="107.5" title="争粟与两回扑斗">鸡犬</button>
+      <button data-t="112.22" title="田间拉耙">耕牛</button><button data-t="180.34">促织</button>
+      <button data-t="185.1">辞行</button>
+    </div>
+    <button id="reset" title="回到导演视角 (R)">回正</button>
+    <button id="sub" title="开关动画字幕 (C)" aria-pressed="true">字幕</button>
+    <button id="audio" title="开关声音 (M)" aria-pressed="false">静音</button>
+    <button id="full" aria-label="全屏" title="全屏 (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10V4H10M14 4H20V10M20 14V20H14M10 20H4V14"/></svg></button>
+  </div>
+  <div id="ruler"><input type="range" min="0" max="248" step=".01" value="0" aria-label="故事进度" id="time"></div>
+</footer>
+<dialog id="chapters" aria-label="篇目"><div><strong>循文入境</strong><button id="close" class="close" aria-label="关闭篇目">×</button></div><nav></nav></dialog>
+<dialog id="preferences" aria-label="实时画质">
+  <div><strong>实时画质</strong><button class="close" aria-label="关闭画质">×</button></div>
+  <p id="engine"></p>
+  <section>
+    <button data-level="auto"><b>自动</b>根据帧率调节细节</button>
+    <button data-level="light"><b>流畅</b>优先保持镜头顺滑</button>
+    <button data-level="high"><b>高清</b>保留更多枝叶与远景</button>
+    <button data-level="ultra"><b>精细</b>近看人物与器物</button>
+  </section>
+  <h2>移动视角</h2>
+  <p class="guide">拖动旋转，滚轮推拉。按住 Shift 拖动可平移。触屏可双指缩放和平移。双击或按 R 回正。</p>
+  <p class="guide">空格暂停，左右键跳转五秒，H 隐藏控件。切镜时回到导演视角。</p>
+</dialog>
+<script src="chapters.js?v=13"></script>
+<script src="ink.js?v=13"></script>
+<script src="runtime/wuling.js?v=13"></script>
+</body>
+</html>

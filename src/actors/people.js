@@ -10,7 +10,7 @@ import { Crowd, CLOTH, SKIN, HAIR, STRAW, hashf, stand, walkCycle, follow, restP
 import { Herd, gait, still, COATS } from './animals.js';
 import { lookFisher } from './boat.js';
 import { SkinnedFigure } from './skinned.js';
-import { makeElder } from './elder.js';
+import { lookSweeper, sweep } from './elder.js';
 import { surfaceHeight } from '../world/terrain.js';
 import { FIELD_WORK, BED_Y } from '../world/fields.js';
 import { fieldAt, pondDist, POND, BIG_TREE, THRESH, descentPoint } from '../world/layout.js';
@@ -321,7 +321,7 @@ export function buildLife() {
   group.name = 'life';
   group.add(crowd.group, herd.group);
   const S = { ch: null, u: 0, tau: 0, night: false };
-  const person = (look, act, o = {}) => crowd.add({ look, act, ...o, skin: look.skinned ? new SkinnedFigure() : undefined });
+  const person = (look, act, o = {}) => crowd.add({ look, act, ...o, skin: look.skinned ? new SkinnedFigure(look) : undefined });
   const put = (f, x, z, yaw, y) => { const p = f.pose; p.x = x; p.z = z; p.yaw = yaw; p.y = y ?? ground(x, z); return f; };
   const animal = (kind, act, o = {}) => {
     const a = herd.add({ kind, act, colors: o.colors ?? COATS[kind][0], ...o });
@@ -445,12 +445,6 @@ export function buildLife() {
     const look = i === 1 ? lookOldWoman() : lookElder();
     put(person(look, actElderSit, { ambient: true, stoop: 0.25, lean0: 0 }), x, z, yaw, y);
   }
-  // and one of them up and sweeping the lane beside them (the reference's sculpted old monk, repainted)
-  const elder = makeElder();
-  const ex = TX + E[0] + 4.9, ez = TZ + E[1] + 0.7;
-  elder.position.set(ex, ground(ex, ez) - 0.02, ez);
-  elder.rotation.y = -1.45;
-  group.add(elder);
   const kidC = [TX - 0.5, TZ + 6.0];
   for (let i = 0; i < 3; i++) person(lookChild(), actChase, { ambient: true, scale: 0.58 + rnd() * 0.08, c: kidC, r: 1.8, lag: i * 0.9 });
   put(person(lookChild(), actHop, { ambient: true, scale: 0.6 }), TX + 1.5, TZ + 5.2, 2.6);
@@ -733,6 +727,9 @@ export function buildLife() {
     });
   }
 
+  // Add him last so his presence never changes anyone else's phase or tempo.
+  put(person(lookSweeper, sweep, { ambient: true }), TX + E[0] + 4.9, TZ + E[1] + 0.7, -1.45);
+
   group.userData = {
     crowd, herd,
     update(t, camera, story, ch) {
@@ -741,7 +738,6 @@ export function buildLife() {
       S.night = G.uNight.value > 0.5;
       for (const f of crowd.figures) f.visible = f.cast ? f.cast === S.ch : !S.night;
       for (const a of herd.animals) a.visible = a.cast ? a.cast === S.ch : !S.night || a.kind === 'dog';
-      elder.visible = !S.night;
       herd.update(t, camera);
       crowd.update(t, camera);
     },

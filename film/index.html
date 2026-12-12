@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桃花源记 · 三维漫游</title>
+<style>body{background:#10231e;color:#fff4dd;text-align:center;padding-top:35vh}a{color:inherit}</style>
+<script>
+const params = new URLSearchParams(location.search)
+if (params.has('at')) params.set('t', params.get('at'))
+params.delete('at')
+params.delete('film')
+params.delete('v')
+const direct = params.has('style') || params.has('t')
+location.replace(direct ? './3d.html?' + params : '../')
+</script>
+</head>
+<body><a href="../">返回版本目录</a></body>
+</html>

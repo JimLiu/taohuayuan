@@ -1,0 +1,6 @@
+# Compressed scene data is stored in portable script wrappers.
+film/scene/*-*-*.js binary -delta linguist-generated=true
+film/ink.js linguist-generated=true
+film/runtime/wuling.js linguist-generated=true
+src/live/brush-module.js linguist-generated=true
+src/gallery/images/*.svg linguist-generated=true

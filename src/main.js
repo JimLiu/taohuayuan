@@ -16,8 +16,6 @@ import { buildBanks } from './world/banks.js';
 import { buildMarkers } from './world/markers.js';
 import { buildBoat } from './actors/boat.js';
 import { buildLife } from './actors/people.js';
-import { loadBoatman } from './actors/skinned.js';
-import { loadElder } from './actors/elder.js';
 import { Daylight } from './world/daylight.js';
 import { Director } from './story/director.js';
 import { AUDIO } from './story/narration.js';
@@ -162,7 +160,6 @@ async function boot() {
   console.log('banks', (performance.now() - t0).toFixed(0), 'ms', banks.userData.rocks, 'rocks', banks.userData.ferns, 'ferns');
   const markers = buildMarkers(peach.userData.trees);
   scene.add(markers);
-  await Promise.all([loadBoatman(), loadElder()]);
   const boat = buildBoat();
   scene.add(boat);
   t0 = performance.now();

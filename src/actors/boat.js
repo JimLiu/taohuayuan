@@ -106,7 +106,11 @@ function hullGeometry() {
   return meshVoxels(g, PAL, { jitter: 0.08, seed: 5 });
 }
 
-export const lookFisher = { skinned: true, top: CLOTH.hempDark, bottom: [0.5, 0.46, 0.39], shin: SKIN[1], skin: SKIN[1], hair: HAIR.black, hat: STRAW, cape: [0.5, 0.45, 0.35], shoes: SKIN[1] };
+export const lookFisher = {
+  skinned: true, top: CLOTH.hempDark, collar: CLOTH.white, belt: CLOTH.brownDark,
+  bottom: [0.32, 0.33, 0.37], shin: CLOTH.hemp, shoes: [0.46, 0.41, 0.33],
+  skin: SKIN[0], hair: HAIR.black, hat: STRAW, cape: [0.47, 0.43, 0.34],
+};
 const lookOfficer = (c) => ({ top: c, bottom: c, skirt: c, skin: SKIN[2], hair: HAIR.black, bun: true, shoes: [0.16, 0.15, 0.14] });
 
 export function buildBoat() {
@@ -140,7 +144,7 @@ export function buildBoat() {
   group.add(crowd.group);
   const st = { man: 'none', crew: 0, speed: 0, phase: 0 };
   const M = new THREE.Matrix4();
-  const fisher = crowd.add({ look: lookFisher, skin: new SkinnedFigure(), act: (t, p, f) => actFisher(t, p, f, st) });
+  const fisher = crowd.add({ look: lookFisher, skin: new SkinnedFigure(lookFisher), act: (t, p, f) => actFisher(t, p, f, st) });
   const officers = [lookOfficer(CLOTH.greyDark), lookOfficer(CLOTH.indigo)].map((look, i) => crowd.add({
     look, act: (t, p, f) => {
       p.x = i ? 0.16 : -0.14; p.y = i ? 0.0 : 0.02; p.z = i ? 1.62 : 1.02;
@@ -210,14 +214,13 @@ export function buildBoat() {
 // the fisherman: poling from the stern, standing at the bow looking at the cave, or stooping to the rope
 const _e = new THREE.Euler();
 function actFisher(t, p, f, st) {
-  p.prop = null; p.propFrame = null; p.propRot = null;
+  p.prop = null; p.grip = null;
   if (st.man === 'look') {
     // at the bow, the pole planted beside him, looking up at the little mouth in the hill
     p.x = 0.05; p.y = 0.02; p.z = 1.15; p.yaw = 0;
     stand(p, t, f, 0.5);
     p.headYaw = Math.sin(t * 0.3) * 0.12; p.headPitch = 0.2 + Math.sin(t * 0.5) * 0.03;
-    p.armR = 0.55; p.elbowR = 1.05; p.outR = 0.3;
-    p.prop = 'punt'; p.propAt = 'R'; p.propFrame = 'root'; p.propRot = _e.set(0.04, 0, 0.06);
+    holdPole(p, f, 1.23, 0.41, 0.05, 0.44);
     return;
   }
   if (st.man === 'untie') {
@@ -237,9 +240,17 @@ function actFisher(t, p, f, st) {
   p.bob = -0.04 * e; p.lean = 0;
   p.bend = lerp(0.1, 0.45, e); p.twist = lerp(0.12, -0.18, e); p.roll = 0;
   p.legL = 0.3; p.legR = -0.2; p.kneeL = 0.16 + 0.2 * e; p.kneeR = 0.08 + 0.06 * e; p.spread = 0.06;
-  p.armR = lerp(2.05, 0.6, e); p.elbowR = lerp(0.95, 0.25, e); p.outR = 0.3;
-  p.armL = lerp(1.7, 0.4, e); p.elbowL = lerp(1.25, 0.5, e); p.outL = 0.02;
   p.headYaw = -0.1; p.headPitch = lerp(0.08, -0.12, e);
-  p.prop = 'punt'; p.propAt = 'R'; p.propFrame = 'root';
-  p.propRot = _e.set(pushing ? lerp(0.2, 0.5, ph / 0.6) : lerp(0.5, 0.2, smoothstep(0, 1, (ph - 0.6) / 0.4)), 0, 0.1);
+  const lift = pushing ? 0 : Math.sin(Math.PI * (ph - 0.6) / 0.4) ** 2;
+  holdPole(p, f, lerp(1.43, 1.04, e), lerp(0.514, 0.575, e),
+    lerp(-0.14, 0.55, e), lerp(0.45, 0.56, e) + 0.51 * lift, 0.78 * lift);
+}
+
+function holdPole(p, f, y, z, pitch, roll, slide = 0) {
+  p.prop = 'punt';
+  p.grip = f.grip ??= { matrix: new THREE.Matrix4() };
+  p.grip.left = 0.17 - slide;
+  p.grip.right = -0.17 - slide;
+  const m = p.grip.matrix.makeRotationFromEuler(_e.set(pitch, 0, roll));
+  m.setPosition(0.175 + m.elements[4] * slide, y + m.elements[5] * slide, z + m.elements[6] * slide);
 }

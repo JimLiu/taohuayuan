@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f3efdf">
+  <title>武陵春初稿 · 桃源漫游</title>
+  <link rel="icon" href="../../src/gallery/images/flower.svg">
+  <link rel="stylesheet" href="../../src/gallery/hall.css">
+  <link rel="stylesheet" href="../../src/gallery/archive.css">
+</head>
+<body class="plates">
+<header class="mast">
+  <a class="home" href="../../"><svg class="landscape" viewBox="0 0 58 50" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M9 29a21 21 0 1 1 40-1M2 30q8-2 16-14 2-3 4 0l8 10m-4-5 4-5q2-4 4-1 7 11 20 14M14 26l5-5 4 5m9-6q5 8 10 9"/>
+<path d="M4 35q8 2 18 0t30-1M13 40h10m8-1 14-1M22 44h13"/>
+<circle cx="39" cy="11.5" r="3.1" fill="currentColor" stroke="none"/>
+</svg><span>桃源漫游</span></a>
+  <nav aria-label="网站导航">
+    <a href="../../">版本总览</a>
+    <a href="../" aria-current="page">旧版目录</a>
+    <a class="repository" href="https://github.com/JimLiu/taohuayuan" aria-label="GitHub 源码" title="GitHub 源码" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 .7a11.5 11.5 0 0 0-3.63 22.41c.57.11.78-.25.78-.55v-2.14c-3.2.69-3.87-1.35-3.87-1.35-.51-1.32-1.27-1.67-1.27-1.67-1.04-.72.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.69 0-1.25.45-2.28 1.19-3.08-.12-.29-.51-1.46.12-3.04 0 0 .97-.31 3.17 1.18a10.92 10.92 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.42-2.68 5.39-5.24 5.68.41.36.78 1.06.78 2.14v3.12c0 .31.2.67.79.55A11.5 11.5 0 0 0 12 .7Z"/></svg></a>
+  </nav>
+</header>
+<main>
+  <div class="folio">
+    <a class="return" href="../">‹　旧版目录</a>
+    <h1>武陵春初稿</h1>
+    <p>初版分镜　·　四十二幅</p>
+  </div>
+  <div id="plates"></div>
+  <noscript>打开 JavaScript 后即可翻阅全部分镜。</noscript>
+</main>
+<dialog id="viewer" aria-label="分镜大图">
+  <form method="dialog"><button aria-label="关闭大图">×</button></form>
+  <figure><img alt=""><figcaption>
+    <button type="button" id="previous" aria-label="上一幅">←</button>
+    <span role="status"></span>
+    <button type="button" id="next" aria-label="下一幅">→</button>
+  </figcaption></figure>
+</dialog>
+<script type="module" src="./plates.js"></script>
+</body>
+</html>

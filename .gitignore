@@ -1,4 +1,24 @@
 node_modules/
 dist/
 .DS_Store
-*.mp4
+# Offline exports stay on the workstation. The public edition is interactive.
+*.[mM][pP]4
+*.[mM]4[vV]
+*.[mM][oO][vV]
+*.[wW][eE][bB][mM]
+*.[mM][kK][vV]
+*.[aA][vV][iI]
+*.m3u8
+*.m4s
+*.ogv
+*.flv
+*.mpg
+*.mpeg
+__pycache__/
+*.blend[0-9]
+# Regenerate the packed scene via blender/build.py. Keep large masters local.
+film/*.blend
+film/初版/
+film/classic/
+film/*.srt
+film/poster.jpg

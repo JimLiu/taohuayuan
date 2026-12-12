@@ -101,7 +101,28 @@ export const PROPS = {
     return g;
   },
   basket: () => tint(box(0.34, 0.2, 0.26, 1, 0.8, 0.75), STRAW),
-  punt: () => tint(box(0.04, 4.2, 0.04, 0.5, 1, 0.9), [0.55, 0.47, 0.34]).translate(0, -0.9, 0), // (hand 1.2 m from the top)
+  punt: () => {
+    const bamboo = (r, h, y, color) => {
+      const g = new THREE.CylinderGeometry(r, r, h, 9).toNonIndexed().translate(0, y, 0);
+      const c = new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3);
+      for (let i = 0; i < c.count; i++) c.setXYZ(i, ...color);
+      return g.setAttribute('color', c);
+    };
+    const parts = [bamboo(0.019, 4.2, -0.9, [0.53, 0.44, 0.29])];
+    for (let i = -7; i <= 2; i++) parts.push(bamboo(0.022, 0.019, 0.38 * i, [0.41, 0.33, 0.22]));
+    return merge(parts);
+  },
+  besom: () => {
+    const parts = [tint(box(0.034, 1.24, 0.034), [0.38, 0.31, 0.22]).translate(0, 0.20, 0)];
+    for (let i = -8; i <= 8; i++) {
+      const k = Math.sin(9 * i);
+      const tuft = box(0.024, 0.31 - 0.012 * k, 0.056, 1, 0.78);
+      tuft.rotateZ(i * 0.041).translate(i * 0.003, 0.317, 0.012 * k);
+      parts.push(tint(tuft, [0.53 + 0.07 * k, 0.45 + 0.05 * k, 0.29]));
+    }
+    for (const y of [0.234, 0.272]) parts.push(tint(box(0.127, 0.018, 0.092), [0.29, 0.24, 0.18]).translate(0, y, 0));
+    return merge(parts);
+  },
   cup: () => tint(box(0.06, 0.05, 0.06, 0, 0.8, 0.9), [0.4, 0.36, 0.32]),
   bundle: () => tint(box(0.1, 0.3, 0.1, 1, 1.4, 0.8), [0.36, 0.5, 0.24]),   // a fist of rice seedlings
   cloth: () => tint(box(0.3, 0.02, 0.22, 1, 1, 0.9), CLOTH.white),         // washing, over the arm
@@ -157,11 +178,12 @@ export function restPose() {
     bend: 0, twist: 0, roll: 0, headYaw: 0, headPitch: 0,
     armL: 0.05, armR: 0.05, outL: 0.08, outR: 0.08, elbowL: 0.15, elbowR: 0.15,
     legL: 0, legR: 0, kneeL: 0, kneeR: 0, spread: 0.02,
-    prop: null, propAt: 'R', propRot: null, propFrame: null, propOff: 0, prop2: null,
+    grip: null, prop: null, propAt: 'R', propRot: null, propFrame: null, propOff: 0, prop2: null,
   };
 }
 
 const M = THREE.Matrix4, V3 = THREE.Vector3;
+const DOWN = new V3(0, -1, 0);
 const EYES = [0.12, 0.1, 0.09];
 const _t = new M(), _r = new M(), _p = new V3();
 const rx = (a) => _r.makeRotationX(a), ry = (a) => _r.makeRotationY(a), rz = (a) => _r.makeRotationZ(a);
@@ -213,6 +235,11 @@ export class Crowd {
       this.props[k] = m;
       this.group.add(m);
     }
+    this._drawPart = this._put.bind(this);
+    this._ik = {
+      shoulder: new V3(), axis: new V3(), hint: new V3(), elbow: new V3(),
+      end: new V3(), v: new V3(), q: new THREE.Quaternion(),
+    };
     this.figures = [];
     this.statics = [];
     this._c = new THREE.Color();
@@ -226,7 +253,6 @@ export class Crowd {
     fig.id = this.figures.length;
     fig.ph ??= hashf(fig.id * 7.7 + 1) * 100;
     fig.tempo ??= 0.85 + hashf(fig.id * 3.1 + 5) * 0.3;
-    // (a figure with a sculpted body, SkinnedFigure, is drawn by it instead of by the boxes)
     if (fig.skin) this.group.add(fig.skin.root);
     this.figures.push(fig);
     return fig;
@@ -259,23 +285,24 @@ export class Crowd {
       f.act(t, p, f);
       if (f.hidden) continue;
       const L = f.look, s = f.scale ?? 1;
-      if (f.skin) { this._skinned(f, p, s, cp); continue; }
+      const draw = f.skin?.place ?? this._drawPart;
       // the whole figure: placed, turned, bobbing (on a boat: in the boat's frame)
       root.makeTranslation(p.x, p.y + p.bob, p.z);
       if (f.parent) root.premultiply(f.parent);
       const e = root.elements;
       if ((e[12] - cp.x) ** 2 + (e[14] - cp.z) ** 2 > 380 * 380) continue;
+      if (f.skin) f.skin.root.visible = true;
       root.multiply(ry(p.yaw)).multiply(_t.makeScale(s, s, s));
       pelvis.copy(root).multiply(tr(0, B.hip, 0)).multiply(rx(p.lean));
       // legs
       for (const side of [-1, 1]) {
         const fwd = side < 0 ? p.legL : p.legR, knee = side < 0 ? p.kneeL : p.kneeR;
         a.copy(pelvis).multiply(tr(side * B.hipX, 0, 0)).multiply(rz(side * p.spread)).multiply(rx(-fwd));
-        this._put('thigh', a, L.bottom);
+        draw('thigh', a, L.bottom, side);
         b.copy(a).multiply(tr(0, -B.thigh, 0)).multiply(rx(knee));
-        this._put('shin', b, L.shin ?? L.bottom);
+        draw('shin', b, L.shin ?? L.bottom, side);
         c.copy(b).multiply(tr(0, -B.shin, 0.03)).multiply(rx(fwd - knee - p.lean));
-        this._put('foot', c, L.shoes ?? [0.3, 0.27, 0.24]);
+        draw('foot', c, L.shoes ?? [0.3, 0.27, 0.24], side);
       }
       if (L.skirt) {
         a.copy(pelvis).multiply(tr(0, 0.05, 0)).multiply(rx(-(Math.max(p.legL, p.legR) * 0.55 + Math.min(p.legL, p.legR) * 0.25)));
@@ -283,29 +310,37 @@ export class Crowd {
       }
       // torso, bending at the waist (the stoop of the old is a standing bend)
       torso.copy(pelvis).multiply(ry(p.twist)).multiply(rx(p.bend + (f.stoop ?? 0))).multiply(rz(p.roll));
-      this._put('torso', torso, L.top);
-      a.copy(torso).multiply(tr(0, 0.03, 0));
-      this._put('belt', a, L.belt ?? (f._belt ??= L.bottom.map((c) => c * 0.72)));
-      if (L.cape) { a.copy(torso).multiply(tr(0, B.torso + 0.02, -0.01)); this._put('cape', a, L.cape); }
+      draw('torso', torso, L.top);
       // head
       neck.copy(torso).multiply(tr(0, B.torso + 0.02, 0.01)).multiply(ry(p.headYaw)).multiply(rx(-p.headPitch - (f.stoop ?? 0) * 0.6));
-      this._put('head', neck, L.skin);
-      a.copy(neck).multiply(tr(0, 0.135, 0.1));
-      this._put('eyes', a, EYES);
-      a.copy(neck).multiply(tr(0, B.head - 0.06, -0.005));
-      this._put('hair', a, L.kerchief ?? L.hair);
-      if (L.bun) { a.copy(neck).multiply(tr(0, B.head + 0.02, -0.03)); this._put('bun', a, L.hair); }
-      if (L.beard) { a.copy(neck).multiply(tr(0, 0.08, 0.1)); this._put('beard', a, L.hair); }
-      if (L.hat) { a.copy(neck).multiply(tr(0, B.head - 0.02, 0)); this._put('hat', a, L.hat); }
+      draw('head', neck, L.skin);
+      if (!f.skin) {
+        a.copy(torso).multiply(tr(0, 0.03, 0));
+        this._put('belt', a, L.belt ?? (f._belt ??= L.bottom.map((c) => c * 0.72)));
+        if (L.cape) { a.copy(torso).multiply(tr(0, B.torso + 0.02, -0.01)); this._put('cape', a, L.cape); }
+        a.copy(neck).multiply(tr(0, 0.135, 0.1));
+        this._put('eyes', a, EYES);
+        a.copy(neck).multiply(tr(0, B.head - 0.06, -0.005));
+        this._put('hair', a, L.kerchief ?? L.hair);
+        if (L.bun) { a.copy(neck).multiply(tr(0, B.head + 0.02, -0.03)); this._put('bun', a, L.hair); }
+        if (L.beard) { a.copy(neck).multiply(tr(0, 0.08, 0.1)); this._put('beard', a, L.hair); }
+        if (L.hat) { a.copy(neck).multiply(tr(0, B.head - 0.02, 0)); this._put('hat', a, L.hat); }
+      }
+      if (p.grip) {
+        this._put(p.prop, a.multiplyMatrices(root, p.grip.matrix), [1, 1, 1]);
+        this._hold(draw, p.grip, root, torso, L, -1);
+        this._hold(draw, p.grip, root, torso, L, 1);
+        continue;
+      }
       // arms
       for (const side of [-1, 1]) {
         const fwd = side < 0 ? p.armL : p.armR, out = side < 0 ? p.outL : p.outR, el = side < 0 ? p.elbowL : p.elbowR;
         a.copy(torso).multiply(tr(side * B.shX, B.torso - 0.07, 0)).multiply(rz(side * out)).multiply(rx(-fwd));
-        this._put('ua', a, L.top);
+        draw('ua', a, L.top, side);
         b.copy(a).multiply(tr(0, -B.ua, 0)).multiply(rx(-el));
-        this._put('fa', b, L.top);
+        draw('fa', b, L.top, side);
         c.copy(b).multiply(tr(0, -B.fa, 0));
-        this._put('hand', c, L.skin);
+        draw('hand', c, L.skin, side);
         // what the hand holds, turned as the action asks
         if (p.prop && (p.propAt === (side < 0 ? 'L' : 'R'))) {
           c.multiply(tr(0, -0.05, 0));
@@ -333,34 +368,26 @@ export class Crowd {
     }
   }
 
-  // a sculpted figure: its bones follow the pose, and what it holds goes in its own hand
-  _skinned(f, p, s, cp) {
-    const sk = f.skin, { root, a, c } = this._m;
-    root.makeTranslation(p.x, p.y + p.bob * sk.legK, p.z);
-    if (f.parent) root.premultiply(f.parent);
-    const e = root.elements;
-    if ((e[12] - cp.x) ** 2 + (e[14] - cp.z) ** 2 > 380 * 380) return;
-    root.multiply(ry(p.yaw)).multiply(_t.makeScale(s, s, s));
-    sk.drive(p, f, root);
-    sk.root.visible = true;
-    if (p.prop && (p.propAt === 'L' || p.propAt === 'R')) {
-      sk.handMatrix(p.propAt === 'L' ? -1 : 1, c);
-      c.multiply(tr(0, -0.05, 0));
-      if (p.propFrame === 'root') { _p.setFromMatrixPosition(c); c.extractRotation(root).setPosition(_p); }
-      if (p.propRot) c.multiply(_r.makeRotationFromEuler(p.propRot));
-      this._put(p.prop, c, [1, 1, 1]);
-    }
-    if (p.prop && p.propAt === 'shoulder') {
-      a.copy(root).multiply(tr(0, B.hip * sk.legK, 0)).multiply(rx(p.lean)).multiply(ry(p.twist)).multiply(rx(p.bend + (f.stoop ?? 0))).multiply(rz(p.roll));
-      a.multiply(tr(p.propOff ?? 0, B.torso + 0.01, 0));
-      if (p.propRot) a.multiply(_r.makeRotationFromEuler(p.propRot));
-      this._put(p.prop, a, [1, 1, 1]);
-    }
-    if (p.prop2) {
-      a.copy(root).multiply(tr(...p.prop2.at));
-      if (p.prop2.rot) a.multiply(_r.makeRotationFromEuler(p.prop2.rot));
-      this._put(p.prop2.kind, a, [1, 1, 1]);
-    }
+  // Solve both arms against one rigid handle, in the figure's own frame.
+  // The elbow bends out and down. Hand centres stay on the two grip marks.
+  _hold(draw, grip, root, torso, color, side) {
+    const { a, b, c } = this._m;
+    const { shoulder, axis, hint, elbow, end, v, q } = this._ik;
+    shoulder.set(side * B.shX, B.torso - 0.07, 0).applyMatrix4(torso);
+    end.set(0, side < 0 ? grip.left : grip.right, 0).applyMatrix4(grip.matrix).applyMatrix4(root);
+    const d = axis.subVectors(end, shoulder).length();
+    axis.normalize();
+    hint.set(side * 0.76, -1, -0.28).transformDirection(root);
+    hint.addScaledVector(axis, -hint.dot(axis)).normalize();
+    const arm = B.ua, fore = B.fa + 0.04;
+    const along = clamp((d * d + arm * arm - fore * fore) / (2 * Math.max(d, 0.001)), -arm, arm);
+    elbow.copy(shoulder).addScaledVector(axis, along).addScaledVector(hint, Math.sqrt(Math.max(0, arm * arm - along * along)));
+    a.makeRotationFromQuaternion(q.setFromUnitVectors(DOWN, v.subVectors(elbow, shoulder).normalize())).setPosition(shoulder);
+    b.makeRotationFromQuaternion(q.setFromUnitVectors(DOWN, v.subVectors(end, elbow).normalize())).setPosition(elbow);
+    c.copy(b).multiply(tr(0, -B.fa, 0));
+    draw('ua', a, color.top, side);
+    draw('fa', b, color.top, side);
+    draw('hand', c, color.skin, side);
   }
 }
 

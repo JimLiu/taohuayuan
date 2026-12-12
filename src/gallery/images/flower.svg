@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<path d="M58 31q-1 25-26 27T6 31Q7 6 32 6t26 25Z" fill="#af4431" stroke="#9e3b29" stroke-width="4"/>
+<g stroke="#ffe9bd" stroke-width="2.2"><path id="p" d="M32 29C19 21 21 6 32 14 43 6 45 21 32 29Z"/>
+<use href="#p" transform="rotate(72 32 32)"/><use href="#p" transform="rotate(144 32 32)"/><use href="#p" transform="rotate(216 32 32)"/><use href="#p" transform="rotate(288 32 32)"/></g></svg>

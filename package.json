@@ -4,8 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --port 5178",
-    "build": "vite build",
+    "dev": "node blender/web/build.mjs && vite --host 127.0.0.1 --port 5178",
+    "film": "npm run build && node blender/web/serve.mjs",
+    "build:live": "node blender/web/build.mjs",
+    "build": "npm run build:live && vite build && node blender/web/site.mjs",
     "assets": "sh tools/optimize-assets.sh",
     "preview": "vite preview --port 5179"
   },

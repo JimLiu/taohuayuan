@@ -316,3 +316,10 @@ body[data-cap="orig"] #cutText .cg { display: none; }
 }
 body.reduce :is(#load .ring, #caption, .cl, #toast, #cut, #cutText, #title, #lookHint, #sceneNote, #progressKnob) { transition-duration: 0.01s !important; transition-delay: 0s !important; }
 body.reduce #scenes button::after { transition-duration: 0.01s !important; }
+
+.shelf {
+  position: fixed; left: var(--edge); top: var(--edge); padding: 7px 14px;
+  background: var(--glass-strong); color: var(--ink); text-decoration: none;
+  border: 1px solid var(--glass-line); font-size: 14px; letter-spacing: .08em; border-radius: 22px;
+}
+.shelf:hover { color: var(--seal); }
